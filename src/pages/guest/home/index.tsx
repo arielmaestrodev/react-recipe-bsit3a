@@ -1,56 +1,95 @@
 import { useEffect, useState } from "react";
 import api from "@/lib/axios";
+import { Section } from "@/components/ui/section";
+import { Modal } from "@/components/ui/modal";
+import { Button } from "@/components/ui/button";
+import { RecipeCard } from "@/components/features/recipe/recipe-card";
+import { AddNewRecipe } from "@/components/features/recipe/add-new-recipe";
+
+type Recipe = {
+  id: number;
+  image: string;
+  name: string;
+  cuisine: string;
+  mealType: string[];
+  difficulty: string;
+  cookTimeMinutes: number;
+  tags: string[];
+}
 
 export default function HomePage() {
-  const [ recipes, setRecipes ] = useState([]);
+  const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const [openModal, setOpenModal] = useState(false);
 
   // Handle Getting All Recipes
   useEffect(() => {
     const getAllRecipes = async () => {
-      const response = await api.get("/recipes");
-      setRecipes(response.data.recipes);
-      console.log(response.data.recipes);
+      try {
+        const response = await api.get("/recipes");
+        setRecipes(response.data.recipes);
+        console.log(response.data.recipes);
+
+      } catch (error) {
+        console.error("Failed to fetch recipe date: ", error);
+      }
     }
 
     getAllRecipes();
   }, []);
 
+  const handleDeleteRecipe = async (id: number) => {
+    try {
+      // Handle Removal of Recipe through ID
+      await api.delete(`/recipes/${id}`);
+      setRecipes(recipes.filter((recipe) => recipe.id !== id));
+      alert("Successfully deleted recipe!");
+    } catch (error) {
+      console.error("Failed to delete recipe date: ", error);
+    }
+  }
+
   return (
-    <section className="max-w-7xl mx-auto px-4 py-10">
-      <h1 className="text-xl font-medium mb-6">Recipes List</h1>
+    <Section>
+      {/* Header */}
+      <div className="mb-5 flex items-center justify-between">
+        <h1 className="text-lg font-medium">Recipe List</h1>
+        <Button onClick={() => setOpenModal(true)}>Add Recipe</Button>
+      </div>
 
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div className="border border-gray-200 rounded-md overflow-hidden">
-          <div className="aspect-[4/3] bg-gray-100">
-            {/* Image Here Later */}
-          </div>
-
-          <div className="space-y-3 p-4">
-            <h2 className="font-medium">Dish Name</h2>
-
-            {/* Dish Details */}
-            <div className="space-y-1 text-gray-600 text-sm">
-              <p>Cuisine: Test</p>
-              <p>Meal Type: Lunch</p>
-              <p>Difficulty: Easy</p>
-              <p>Cook Time (minutes): 15 mins</p>
-            </div>
-
-            {/* Dish Tags */}
-            <div className="flex flex-wrap gap-1.5 mb-5">
-              <span className="bg-gray-200 rounded px-2 py-0.5 text-sm text-gray-600">Pizza</span>
-              <span className="bg-gray-200 rounded px-2 py-0.5 text-sm text-gray-600">Pizza</span>
-              <span className="bg-gray-200 rounded px-2 py-0.5 text-sm text-gray-600">Pizza</span>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="grid lg:grid-cols-2 gap-1.5">
-              <button className="bg-gray-700 hover:bg-gray-800 text-white px-3 py-2 rounded-md transition-all cursor-pointer">View</button>
-              <button className="bg-red-700 hover:bg-red-800 text-white px-3 py-2 rounded-md transition-all cursor-pointer">Delete</button>
-            </div>
-          </div>
-        </div>
+        {recipes.map((recipe) => (
+          <RecipeCard
+            key={recipe.id}
+            id={recipe.id}
+            name={recipe.name}
+            image={recipe.image}
+            cuisine={recipe.cuisine}
+            mealType={recipe.mealType}
+            difficulty={recipe.difficulty}
+            cookTimeMinutes={recipe.cookTimeMinutes}
+            tags={recipe.tags}
+            onDelete={handleDeleteRecipe}
+          />
+        ))}
       </div>
-    </section>
+
+      <Modal open={openModal} onClose={() => setOpenModal(false)} title="Add New Recipe">
+        <AddNewRecipe
+          onSuccess={(newRecipe) => {
+            setRecipes([
+              {
+                ...newRecipe,
+                image: newRecipe.image || "",
+                mealType: newRecipe.mealType || [],
+                tags: newRecipe.tags || [],
+              },
+              ...recipes
+            ]);
+            setOpenModal(false);
+          }}
+        
+        />
+      </Modal>
+    </Section>
   )
 }
